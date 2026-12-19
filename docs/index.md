@@ -9,3 +9,4 @@
 - [Архітектурні рішення (ADR 0001)](adr/0001-code-style.md) — лінтер, форматер і `pre-commit`
 - [Архітектурні рішення (ADR 0002)](adr/0002-pricing-refactoring.md) — рефакторинг `legacy/pricing.py`
 - [Архітектурні рішення (ADR 0003)](adr/0003-secret-rotation-without-rewrite.md) — ротація ключа доступу без переписування історії
+- [Постмортем інциденту 2026-12-19](postmortems/2026-12-19-items-500.md) — розбір збою `500` на `GET /items`
