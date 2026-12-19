@@ -26,24 +26,36 @@ class RecentWindow:
         self._started = time.monotonic()
         self._seen: list[int] = []
         self._calls = 0
-        self._rotated = False
 
     def observe(self, count: int) -> float | None:
         """Записати розмір списку. Повертає середнє на кожному третьому виклику."""
-        self._calls += 1
-
-        if not self._rotated and time.monotonic() - self._started >= WINDOW_SECONDS:
-            self._rotated = True
-
-        if self._rotated:
-            # Нове вікно: значення з попередньої зміни більше не репрезентативні.
+        now = time.monotonic()
+        if now - self._started >= WINDOW_SECONDS:
+            # Оновлюємо вікно один раз і переносимо відлік часу на новий період.
             self._seen.clear()
+            self._started = now
+
+        self._calls += 1
+        self._seen.append(count)
 
         if self._calls % SAMPLE_EVERY:
-            self._seen.append(count)
+            return None
+
+        if not self._seen:
             return None
 
         return round(sum(self._seen) / len(self._seen), 2)
 
 
 window = RecentWindow()
+
+
+def test_window_rotation_does_not_raise_zero_division():
+    win = RecentWindow()
+    win._started -= 1000
+
+    results = [win.observe(count) for count in range(1, 10)]
+
+    assert results[2] is not None
+    assert results[5] is not None
+    assert results[8] is not None
