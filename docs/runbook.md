@@ -53,3 +53,19 @@ docker run --rm -p 8000:8000 ghcr.io/marnyidanylo/engineering-culture-2026-kn42-
 ```
 
 Детальна процедура, приклад логу падіння та перевірка після відкату описані в [docs/rollback.md](rollback.md).
+
+## Аварії з масовими 500
+
+Як переконатися, що сервіс почав віддавати `500`, і знайти причину за 1 хвилину:
+
+```sh
+curl -fsS http://127.0.0.1:8000/metrics
+grep '"status": 500' incident.log | head -5
+grep -A 15 '"status": 500' incident.log | head -20
+```
+
+Що робити першим:
+
+1. Перевірити `errors_total` та розбивку `status_codes` у `/metrics`, а також точний час початку (`ts`) і виняток (`error`) у JSON-логах.
+2. Якщо причина у недавньому злитті на `main` - зупинити шкоду відкатом через `git revert <хеш>` у новій гілці + PR або переключенням контейнера на попередній стабільний тег (`docs/rollback.md`).
+3. Після відновлення перевірити `python3 tools/healthcheck.py http://127.0.0.1:8000` (код виходу `0`) та прогнати навантаження `python3 tools/load.py --seconds 120`.
