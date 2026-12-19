@@ -46,3 +46,28 @@ def test_too_long_description_returns_422():
     item_id = valid.json()["id"]
     updated = client.patch(f"/items/{item_id}", json={"description": too_long})
     assert updated.status_code == 422
+
+
+def test_search_by_title_is_case_insensitive():
+    storage.clear()
+    client.post("/items", json={"title": "Лекція з Python"})
+    client.post("/items", json={"title": "Вечір настільних ігор"})
+
+    response = client.get("/items", params={"q": "python"})
+
+    assert response.status_code == 200
+    assert [item["title"] for item in response.json()] == ["Лекція з Python"]
+
+
+def test_search_works_with_status_and_empty_query():
+    storage.clear()
+    client.post("/items", json={"title": "Python Meetup", "status": "new"})
+    client.post("/items", json={"title": "Python Workshop", "status": "done"})
+
+    filtered = client.get("/items", params={"status": "done", "q": "PYTHON"})
+    assert filtered.status_code == 200
+    assert [item["title"] for item in filtered.json()] == ["Python Workshop"]
+
+    empty_q = client.get("/items", params={"q": ""})
+    assert empty_q.status_code == 200
+    assert len(empty_q.json()) == 2
